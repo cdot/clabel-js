@@ -1,5 +1,6 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
 /* eslint-env browser */
+/* global io */
 
 /**
  * User interface to capture HTML definitions of labels that can then
@@ -21,6 +22,7 @@ function extend(a, b){
   return a;
 }
 
+// Defaults are for PT1230
 const defaults = {
   name: "",
   html: "",
@@ -30,7 +32,7 @@ const defaults = {
   leftMargin: 0,
   rightMargin: 0,
   textAlign: "center",
-  ejectPX: 10,
+  ejectPX: 135,
   // Thresholds for colour conversion, tunable per image
   alphaThreshold: 30,
   colourThreshold: 200
@@ -249,7 +251,7 @@ function showLabel() {
   review_div.style.textAlign = label.textAlign;
   review_div.innerHTML = label.html;
 
-  setText("ejectMM", (label.ejectPX / currentStatus.pixel_size_mm).toFixed(2));
+  setText("ejectMM", (label.ejectPX * currentStatus.pixel_size_mm).toFixed(2));
 
   refreshImage();
 }
@@ -318,7 +320,7 @@ function addEventListeners() {
       },
       body: blob
     }))
-    .then(res => setText("printer_status", res));
+    .then(res => setText("printer_status", res.statusText));
   });
 
   document.getElementById("eject").addEventListener("click", () => {
@@ -367,13 +369,16 @@ window.addEventListener("load", () => {
 
   io().on(PTouchStatus.UPDATE_EVENT, state => setStatus(state));
 
-  label2UI();
   loadLoadables();
   addEventListeners();
 
   fetch("/ajax/status")
   .then(response => response.json())
-  .then(js => setStatus(js));
+  .then(js => {
+    label.ejectPX = js.cutter_px;
+    label2UI();
+    setStatus(js);
+  });
 
   refreshImage();
 });

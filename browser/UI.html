@@ -25,7 +25,7 @@
         (<span id="printable_width_px">unknown</span> px)
       </span>
       <div>
-        Status: <span id="phase">Unknown</span>
+        Status: <span id="phase">Unknown</span> <span id="printer_status"></span>
       </div>
     </h2>
     <div class="bordered-box" data-tooltip="Select a label to load, or reset ready for a new label">
@@ -48,6 +48,7 @@
     <div id="textarea_controls" class="bordered-box">
       <h1>HTML</h1>
       <div>
+        Defaults:
         <label for="fontFamily" data-tooltip="Select the default font">
           Font</label>
         <select id="fontFamily">
@@ -119,7 +120,7 @@
     <div class="bordered-box">
       <button type="button" id="print" data-tooltip="Send the label to the server for printing">Print</button>
       <button type="button" id="eject" data-tooltip="Eject the tape">Eject</button>
-      <input id="ejectPX" type="number" class="three-digits" value="70"> px (<span id="ejectMM"></span> mm)
+      <input id="ejectPX" type="number" class="three-digits" value="0"> px (<span id="ejectMM"></span> mm)
     </div>
   </body>
 </html>

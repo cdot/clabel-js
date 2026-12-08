@@ -242,7 +242,7 @@ class Server {
    * @param {number} port number
    * @param {string} host host name
    */
-  listen(port = 9094, host = "localhost") {
+  listen(port = 9094) {
     // Don't start the server until the printer has successfully been
     // initialised
     this.debug("Initialising printer");
@@ -258,7 +258,7 @@ class Server {
                         console.log(PTouchStatus.Phase[state.phase]);
                         io.emit(PTouchStatus.UPDATE_EVENT, state);
                       });
-      protocol.listen(port, host);
+      protocol.listen(port);
     })
     .catch(e => {
       console.error("Printer initialisation failed", e);

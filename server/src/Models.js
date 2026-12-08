@@ -12,7 +12,10 @@ const DEFAULT_PT1230 = {
   // 9mm printable width, not possible to print full raster_mm width
   printable_width_mm: 9,
   media_type: 'Laminated',
-  media_width_mm: 12
+  media_width_mm: 12,
+  // distance from print head to cutter. Not returned in the printer
+  // status report, it has to be tuned for each printer model
+  cutter_px: 135
 };
 
 /**
@@ -56,7 +59,8 @@ const MODELS = [
     printable_width_px: 454,
     printable_width_mm: 32.03,
     media_type: 'Laminated',
-    media_width_mm: 36
+    media_width_mm: 36,
+    cutter_px: 135
   }),
   new Model(0x78, "PT-P910BT", DEFAULT_PT1230)
 ];

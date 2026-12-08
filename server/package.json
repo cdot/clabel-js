@@ -11,20 +11,20 @@
       "run": "node bin/server.js"
     },
     "dependencies": {
-        "cors": "^2.8.5",
+        "cors": "^2.8.6",
         "express": "^5.2.1",
         "posix-getopt": "^1.2.1",
         "sharp": "^0.35.5",
         "socket.io": "^4.8.3"
     },
     "devDependencies": {
-        "@eslint/js": "^9.39.2",
+        "@eslint/js": "^10.0.1",
         "assert": "^2.1.0",
         "chai": "^6.2.2",
         "docdash": "^2.0.2",
-        "eslint": "^9.39.2",
+        "eslint": "^10.9.1",
         "eslint-formatter-unix": "^9.0.1",
-        "globals": "^17.0.0",
+        "globals": "^17.12.0",
         "jsdoc": "^4.0.5",
         "mocha": "^12.0.3",
         "tmp-promise": "^3.0.3"

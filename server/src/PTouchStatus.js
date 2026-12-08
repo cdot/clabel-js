@@ -202,7 +202,7 @@ class PTouchStatus {
 
   /**
    * Construct a new status from a block of status information.
-   * @param {PTouchStatus|object} status optional status to copy, pas
+   * @param {PTouchStatus|object} status optional status to copy, pass
    * undefined to just construct a fresh object.
    * @param {function?} debug debug print function
    */
@@ -285,6 +285,12 @@ class PTouchStatus {
      * @member {Phase}
      */
     this.status_type = PTouchStatus.Type.UNKNOWN;
+
+    /**
+     * Distance in PX from the print head to the cutter, comes from
+     * the defaultStatus for the printer model
+     */
+    this.cutter_px = 0;
 
     if (raw) {
       this.parseRaw(raw);
