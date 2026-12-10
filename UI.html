@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f7fb" />
+  <title>clabel — Label Designer</title>
+  <link rel="icon" href="browser/images/PT1230PC.svg" />
+  <link href="browser/styles.css" rel="stylesheet" type="text/css">
+  <link href="browser/info.css" rel="stylesheet" type="text/css">
+  <script src="browser/node_modules/socket.io/client-dist/socket.io.js"></script>
+  <script src="browser/node_modules/dom-to-image-more/dist/dom-to-image-more.min.js"></script>
+  <script src="browser/UI.js" type="module"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="browser/images/c.logo.png" alt="" />
+        <div>
+          <h1>clabel</h1>
+          <p>Design, preview and print your labels</p>
+        </div>
+      </div>
+      <section class="printer-card" aria-label="Connected printer information">
+        <div class="printer-model">Printer model
+          <span name="model_name">Unknown</span>
+        </div>
+        <span class="help" data-info="<b>Printable width</b> is the maximum height for labels.<br><b>Head to cutter</b> is the distance from the print head to the label cutter.">ⓘ</span>
+        <div class="device-metrics">
+          <span>Tape width <strong><span name="media_width_mm">unknown</span> mm</strong></span>
+          <span>Printable width <strong><span name="printable_width_mm">unknown</span> mm</strong> (<span name="printable_width_px">unknown</span> px)</span>
+          <span aria-labelledby="cutter_tt">Head to cutter <strong><span name="cutter_mm">unknown</span> mm</strong> (<span name="cutter_px">unknown</span> px)</span>
+        </div>
+      </section>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="manage-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">Your workspace</span>
+            <h2 id="manage-heading">Label management</h2>
+            <p>Load an existing label or save your current design.
+            </p>
+          </div>
+          <span class="help" data-info="Saved labels must have a name.<br>Labels are saved to $HOME/Labels">ⓘ Saving labels</span>
+        </div>
+        <div class="management-grid">
+          <div class="control-group">
+            <label for="loadables">Saved labels</label>
+            <div class="inline-controls">
+              <div class="field"><select id="loadables" aria-label="Choose a saved label"></select></div>
+              <button type="button" id="load">Load label</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="name">Save current label</label>
+            <div class="inline-controls">
+              <div class="field"><input id="name" type="text" placeholder="Give your label a name" autocomplete="off" /></div>
+              <button id="save">Save label</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="textarea_controls" class="panel" aria-labelledby="editor-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">01 · Create</span>
+            <h2 id="editor-heading">HTML editor</h2>
+            <p>Write the markup for your label and choose its default appearance.
+            </p>
+          </div>
+          <span class="help" data-info="Most of HTML is supported, though you should keep it simple.">ⓘ Editing HTML</span>
+        </div>
+        <div class="settings-row">
+          <div class="field">
+            <label for="fontFamily">Default font</label>
+            <select id="fontFamily">
+              <option>sansserif</option><option>serif</option><option>monospace</option>
+              <option>cursive</option><option>fantasy</option><option>emoji</option>
+              <option>math</option><option>fangsong</option>
+            </select>
+          </div>
+          <div class="field compact">
+            <label for="fontSize">Font size</label>
+            <div class="unit-input"><input id="fontSize" type="number" min="1" max="999" /><span class="unit">px</span></div>
+          </div>
+          <div class="field">
+            <label for="textAlign">Text align</label>
+            <select id="textAlign">
+              <option value="center">Centre</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+          <div class="field compact">
+            <label for="leftMargin">Left margin</label>
+            <div class="unit-input"><input id="leftMargin" type="number" min="0" value="0" /><span class="unit">px</span></div>
+          </div>
+          <div class="field compact">
+            <label for="rightMargin">Right margin</label>
+            <div class="unit-input"><input id="rightMargin" type="number" min="0" value="0" /><span class="unit">px</span></div>
+          </div>
+          <div class="field compact">
+            <button type="button" id="clear" class="secondary">Reset</button>
+          </div>
+        </div>
+        <label class="sr-only" for="html">Label HTML source</label>
+        <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML source for your label"></textarea>
+      </section>
+
+      <section class="panel" aria-labelledby="preview-heading">
+        <div class="panel-heading">
+          <div><span class="eyebrow">02 · Check</span><h2 id="preview-heading">Preview</h2><p>See how your HTML will look before it is converted for printing.</p></div>
+          <span class="help" data-info="This is your HTML as shown by the browser. It will be rendered to a printable image in the next step.">ⓘ Browser preview</span>
+        </div>
+        <div id="review_liner">
+          <div id="review_div"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="bitmap-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">03 · Prepare</span>
+            <h2 id="bitmap-heading">Printable image</h2>
+            <p>Inspect the bitmap that will be sent to your printer.</p>
+          </div>
+          <span class="help" data-info="<b>RGB threshold</b> takes values 0–255, higher values convert more colours to black.<br>Pixels with an alpha value below the <b>&alpha; threshold</b> are treated as transparent.<br>A <b style='color:green'>green line</b> shows the position of the cutter.">ⓘ Output</span>
+        </div>
+        <div class="settings-row">
+          <div class="field compact">
+            <label for="colourThreshold">RGB threshold</label>
+            <input id="colourThreshold" type="number" min="1" max="255" value="150" />
+          </div>
+          <div class="field compact">
+            <label for="alphaThreshold">&alpha; threshold</label>
+            <input id="alphaThreshold" type="number" min="1" max="255" value="30" />
+          </div>
+        </div>
+        <div id="image_liner">
+          <canvas id="image_canvas"></canvas>
+          <div id="tape-bounds"></div>
+          <div id="cutter-edge"></div>
+        </div>
+        <div id="width-error" class="error" role="alert">Label is wider than the tape; <span name="width-error-h">unknown</span>px&gt;<span name="printable_width_px">unknown</span>px</div>
+        <div id="rendering_info" aria-live="polite">
+          Width: <span name="label_width_mm"></span> mm (<span name="label_width_px"></span> px),
+          length <span name="label_length_mm"></span> mm (<span name="label_length_px"></span> px)
+        </div>
+        <div id="rendering_error" role="alert"></div>
+      </section>
+
+      <section class="panel" aria-label="Printer controls">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">04 · Finish</span>
+            <h2 id="status-heading">Print</h2>
+            <div>
+              Printer status
+              <span name="phase">Unknown</span>
+              <span name="printer_status"></span>
+            </div>
+          </div>
+          <span class="help" data-info="<b>Print label</b> to send the label to the server for printing.<br><b>Eject to cutter</b> will feed the tape to the cut line.">ⓘ Print</span>
+        </div>
+        <div  class="settings-row">
+          <button type="button" id="print">Print label</button>
+          <button type="button" id="eject" class="secondary">Eject to cutter</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="info-template" class="info">
+    <span class="helper"></span>
+    <div class="inner">
+      <div class="close">&times;</div>
+      <p style="text-align:left">INFO</p>
+    </div>
+  </div>
+</body>
+</html>

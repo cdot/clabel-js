@@ -7,7 +7,7 @@ const __dirname = Path.dirname(__filename);
 import getopt from "posix-getopt";
 
 import { Server } from "../src/Server.js";
-import { Models } from "../src/Models.js";
+import { Models } from "../../shared/Models.js";
 
 const DESCRIPTION = [
   "USAGE",
@@ -33,11 +33,13 @@ const go_parser = new getopt.BasicParser(
 // Option defaults
 const options = {
   port: 9094,
-  installPath: Path.normalize(Path.join(__dirname, "..", "..", "browser")),
+  installPath: Path.normalize(Path.join(__dirname, "..", "..")),
   labelsPath: `${process.env.HOME}/Labels`,
   device: "/dev/usb/lp0",
   debug: () => {}
 };
+
+console.debug("Install path", options.installPath);
 
 function fail(message) {
   if (message)
@@ -63,6 +65,8 @@ while ((option = go_parser.getopt())) {
 }
 if (process.argv.length > go_parser.optind())
   fail(`Unexpected "${process.argv[go_parser.optind()]}"`);
+
+console.debug = options.debug;
 
 console.debug(
   `Starting server for device ${options.device}`,

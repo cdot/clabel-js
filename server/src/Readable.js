@@ -1,5 +1,4 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node */
 /* global Buffer */
 
 /**

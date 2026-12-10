@@ -1,5 +1,5 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node */
+
 /* global Buffer */
 
 /**
@@ -11,8 +11,8 @@
 import { promises as Fs } from "node:fs";
 import { EventEmitter } from "node:events";
 
-import { PTouchStatus } from "./PTouchStatus.js";
-import { Model, Models } from "./Models.js";
+import { PTouchStatus } from "../../shared/PTouchStatus.js";
+import { Model, Models } from "../../shared/Models.js";
 //import { fromBinary } from "./Readable.js"; // debugging
 
 /**
@@ -95,7 +95,7 @@ class PTouch extends EventEmitter {
    */
   write(buff) {
     const b = (buff instanceof Buffer) ? buff : Buffer.from(buff);
-    this.debug("->", b);
+    console.debug("->", b);
     return this.fd.write(b);
   }
 
@@ -111,7 +111,7 @@ class PTouch extends EventEmitter {
     return this.fd.read()
     .then(data => {
       if (data.bytesRead > 0)
-        this.debug("<-", data);
+        console.debug("<-", data);
       return data;
     });
   }
@@ -131,7 +131,7 @@ class PTouch extends EventEmitter {
      * @member {function}
      */
     /* c8 ignore next */
-    this.debug = params.debug ?? function() {};
+    console.debug = params.debug ?? function() {};
 
     /**
      * Pathname of the output device e.g. /dev/usb/lp0
@@ -230,7 +230,7 @@ class PTouch extends EventEmitter {
     .then(() => {
       if (this.write_only) {
         this.initialised = true;
-        this.debug("PTouch: write-only initialised");
+        console.debug("PTouch: write-only initialised");
         return undefined;
       }
 
@@ -240,13 +240,13 @@ class PTouch extends EventEmitter {
         // Set up a one-time handler for the status report
         this.once(PTouchStatus.UPDATE_EVENT, state => {
           this.initialised = true;
-          this.debug(`PTouch: read-write initialised. ${state.phase}`);
+          console.debug(`PTouch: read-write initialised. ${state.phase}`);
           resolve();
         });
         // Start polling
         this.polling = true;
         this.pollStatus();
-        this.debug("PTouch: polling started");
+        console.debug("PTouch: polling started");
         // Request a first status report. This will be handled
         // by the .once, above
         this.write(Commands.SEND_STATUS);
@@ -263,7 +263,7 @@ class PTouch extends EventEmitter {
    * @return {Promise} Promise that resolves to undefined
    */
   eject(px) {
-    this.debug(`PTouch: Eject ${px} rasters`);
+    console.debug(`PTouch: Eject ${px} rasters`);
     const buff = Buffer.alloc(px + 1, Commands.EMPTY_RASTER);
     buff[buff.length - 1] = Commands.PRINT_NOFEED;
     return this.write(buff);
@@ -294,10 +294,10 @@ class PTouch extends EventEmitter {
             this.statusBlock.push(reply.buffer[i]);
             // Is the status block complete?
             if (this.statusBlock.length === 32) {
-              this.status = new PTouchStatus(this.statusBlock, this.debug);
+              this.status = new PTouchStatus(this.statusBlock, console.debug);
               this.statusBlock = [];
               this.emit(PTouchStatus.UPDATE_EVENT, this.status);
-              this.debug("PTouch: update event emitted", this.status);
+              console.debug("PTouch: update event emitted", this.status);
             }
           } else
             // Is this the start of a status block?
@@ -343,16 +343,16 @@ class PTouch extends EventEmitter {
     // Promise to initialise, if needed
     return this.initialise()
     .then(() => {
-      this.debug(`PTouch: *** Printing image w=${width} h=${height}`);
+      console.debug(`PTouch: *** Printing image w=${width} h=${height}`);
 
       // Each raster is padded by blank bits to centre the image
       const padding = (this.status.raster_px - this.status.printable_width_px) / 2;
-      this.debug(`\tStart padding ${padding}px (${padding / 8} bytes)`);
+      console.debug(`\tStart padding ${padding}px (${padding / 8} bytes)`);
 
       // The print buffer
       const buffer = [];
 
-      this.debug(`\tRequires ${Math.ceil(width / this.status.printable_width_px)} tape runs`);
+      console.debug(`\tRequires ${Math.ceil(width / this.status.printable_width_px)} tape runs`);
 
       // Split into tape lengths, each max printable_width_px wide
       let offset = 0, x, bit;
@@ -363,10 +363,10 @@ class PTouch extends EventEmitter {
         }
 
         // Offset to start of raster info for this tape run
-        this.debug(`\tTape run starting at offset ${offset}`);
+        console.debug(`\tTape run starting at offset ${offset}`);
 
         // Number of bits in this tape run
-        this.debug(`\t\tRun width ${printwidth}px (${printwidth / 8} bytes)`);
+        console.debug(`\t\tRun width ${printwidth}px (${printwidth / 8} bytes)`);
 
         // Construct rasters
         const byte_count = (padding + this.status.printable_width_px) / 8;
@@ -403,7 +403,7 @@ class PTouch extends EventEmitter {
               bit = 7;
             }
           }
-          raster[raster_byte++] = byte;
+          raster[raster_byte] = byte;
           if (empty) {
             buffer.push(Commands.EMPTY_RASTER);
           } else {

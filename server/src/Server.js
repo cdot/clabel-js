@@ -1,6 +1,4 @@
-/*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node */
-/* global Buffer*/
+/*Copyright (C) 2024-2026 Crawford Currie http://c-dot.co.uk*/
 /* global process */
 
 import Path from "path";
@@ -14,10 +12,7 @@ import HTTP from "http";
 import Sharp from "sharp";
 
 import { PTouch } from "./PTouch.js";
-import { PTouchStatus } from "./PTouchStatus.js";
-
-// Header for a base64 encoded PNG datUrl
-const PNGhead = "data:image/png;base64,";
+import { PTouchStatus } from "../../shared/PTouchStatus.js";
 
 /**
  * A server for printing labels on a PTouch label printer.
@@ -26,6 +21,8 @@ const PNGhead = "data:image/png;base64,";
  * - GET /ajax/status - get printer status (returns a PTouchStatus)
  * - GET /ajax/get/:name - load a label JSON
  * - GET /ajax/list - load a list of saved labels
+ * - GET /ajax/img?url=<url> - get an image from a URL. Used to work
+ *   around CORS restrictions in the browser
  * - POST /ajax/print - print an image sent in a PNG dataurl,
  * - POST /ajax/eject?px=<px> - eject the tape so it can be cut
  * - POST /ajax/put/:name - save a label JSON
@@ -44,7 +41,7 @@ class Server {
         if (/\.lbl$/.test(file))
           labels.push(file.replace(/\.lbl$/, ""));
       }
-      this.debug("Labels", labels);
+      console.debug("Labels", labels);
       return labels;
     });
   }
@@ -55,10 +52,10 @@ class Server {
    * @return {Promise<object>} resolves to a block of json
    */
   loadLabel(name) {
-    this.debug(`Loading ${name}`);
+    console.debug(`Loading ${name}`);
     return Fs.readFile(Path.join(this.labelsPath, `${name}.lbl`))
     .then(s => {
-      this.debug(`Loaded ${name}`);
+      console.debug(`Loaded ${name}`);
       return JSON.parse(s);
     });
   }
@@ -69,10 +66,10 @@ class Server {
    * @return {Promise} resolves to undefined
    */
   saveLabel(name, json) {
-    this.debug(`Saving ${name}`);
+    console.debug(`Saving ${name}`);
     return Fs.writeFile(Path.join(this.labelsPath, `${name}.lbl`),
                         JSON.stringify(json))
-    .then(() => this.debug(`Saved ${name}`));
+    .then(() => console.debug(`Saved ${name}`));
   }
 
   /**
@@ -82,9 +79,7 @@ class Server {
    * @private
    */
   POST_print(req, res) {
-    const buff = req.body;
-    console.log(buff);
-    const sim = new Sharp(buff);
+    const sim = new Sharp(req.body);
     sim
     .rotate(90)
     .raw()
@@ -110,6 +105,29 @@ class Server {
     const px = req.query.px;
     this.printer.eject(parseInt(px))
     .then(() => res.status(200).send(`Ejected ${px} rasters!`));
+  }
+
+  /**
+   * Make a proxy request for an image resource
+   * @private
+   */
+  GET_img(req, res) {
+    const url = req.query.url;
+    fetch(url)
+    .then(resp => {
+      if (!resp.ok)
+        return res.status(resp.status).send('Failed to fetch image');
+
+      const contentType = resp.headers.get('content-type');
+      res.setHeader('Content-Type', contentType || 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return resp.arrayBuffer()
+      .then(buf => res.send(Buffer.from(buf)));
+    })
+    .catch(e => {
+      console.error(url, e.message, e.cause);
+      return res.status(404).send(`${url} ${e.message} ${e.cause}`);
+    });
   }
 
   /**
@@ -149,9 +167,6 @@ class Server {
    */
   constructor(params = {}) {
 
-    /* c8 ignore next */
-    this.debug = params.debug ?? function() {};
-
     this.labelsPath = params.labelsPath;
     console.log(`Labels from ${this.labelsPath}`);
 
@@ -190,11 +205,17 @@ class Server {
     // Parse incoming requests with a JSON body
     this.express.use(Express.json());
 
+    // Treat incoming .png as raw
     this.express.use(BodyParser.raw({ type: [ 'image/png' ] }));
+
     // Grab all static files relative to the project root
     // html, images, css etc.
     /* c8 ignore next */
-    this.debug(`Static files from ${params.installPath}`);
+    console.debug(`Static files from ${params.installPath}`);
+    this.express.use((req, res, next) => {
+      console.debug("GET", req.url);
+      next();
+    });
     this.express.use(Express.static(params.installPath));
 
     const cmdRouter = Express.Router();
@@ -226,6 +247,10 @@ class Server {
       "/ajax/get/:name",
       (req, res) => this.GET_label(req, res));
 
+    cmdRouter.get(
+      "/ajax/img",
+      (req, res) => this.GET_img(req, res));
+
     cmdRouter.post(
       "/ajax/eject",
       (req, res) => this.POST_eject(req, res));
@@ -245,17 +270,17 @@ class Server {
   listen(port = 9094) {
     // Don't start the server until the printer has successfully been
     // initialised
-    this.debug("Initialising printer");
+    console.debug("Initialising printer");
     this.printer.initialise()
     .then(() => {
-      console.log("Status", PTouchStatus.Phase[this.printer.status.phase]);
+      console.debug("Status", PTouchStatus.Phase[this.printer.status.phase]);
       // Could also use HTTPS, but why bother?
       const protocol = HTTP.Server(this.express);
       const io = new SocketServer(protocol);
       // broadcast phase changes to all listeners
       this.printer.on(PTouchStatus.UPDATE_EVENT,
                       state => {
-                        console.log(PTouchStatus.Phase[state.phase]);
+                        console.debug(PTouchStatus.Phase[state.phase]);
                         io.emit(PTouchStatus.UPDATE_EVENT, state);
                       });
       protocol.listen(port);

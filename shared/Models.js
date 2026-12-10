@@ -1,6 +1,6 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node */
 
+// The only printer we can be sure of
 const DEFAULT_PT1230 = {
   // Number of rasters (though not all will have pins!)
   raster_px: 128,
@@ -13,9 +13,7 @@ const DEFAULT_PT1230 = {
   printable_width_mm: 9,
   media_type: 'Laminated',
   media_width_mm: 12,
-  // distance from print head to cutter. Not returned in the printer
-  // status report, it has to be tuned for each printer model
-  cutter_px: 135
+  cutter_px: 135.11 // distance from print head to cutter.
 };
 
 /**
@@ -60,7 +58,7 @@ const MODELS = [
     printable_width_mm: 32.03,
     media_type: 'Laminated',
     media_width_mm: 36,
-    cutter_px: 135
+    cutter_px: 135.11
   }),
   new Model(0x78, "PT-P910BT", DEFAULT_PT1230)
 ];

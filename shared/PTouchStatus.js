@@ -1,5 +1,4 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node */
 
 import { Models } from "./Models.js";
 
@@ -81,14 +80,17 @@ class PTouchStatus {
    * @private
    */
   deriveDimensions(debug = () => {}) {
+    // Assume square pixels
 	  this.pixel_size_mm = this.raster_mm / this.raster_px;
 
     this.media_width_px = this.media_width_mm / this.pixel_size_mm;
 
     debug(`Tape is ${this.media_width_px}px (${this.media_width_mm}mm) wide\n`
           + `A raster is ${this.raster_px}px (${this.raster_mm}mm)\n`
-          + `Max printable width is ${this.printable_width_px}px`
-          + `(${this.printable_width_px * this.pixel_size_mm}mm)`);
+          + `Max printable width is ${this.printable_width_px}px `
+          + `(${this.printable_width_px * this.pixel_size_mm}mm)\n`
+          + `Print head to cutter distance is ${this.cutter_px}px `
+          + `(${this.cutter_px * this.pixel_size_mm}mm)`);
     
     if (this.media_width_px < this.printable_width_px) {
       this.printable_width_px =
@@ -111,11 +113,13 @@ class PTouchStatus {
 
     if (raw[0] !== PTouchStatus.PRINT_HEAD_MARK)
       throw new Error(`PTouchStatus: Bad print head mark ${raw[0]}`);
-
     // raw[1] = Print head size, don't know what this is
-    if (raw[2] !== 0x42) throw new Error(`PTouchStatus: Bad Brother code ${raw[2]}`);
-    if (raw[3] !== 0x30) throw new Error(`PTouchStatus: Bad series code ${raw[2]}`);
-    if (raw[5] !== 0x30) throw new Error(`PTouchStatus: Bad country code ${raw[3]}`);
+    if (raw[2] !== 0x42)
+      throw new Error(`PTouchStatus: Bad Brother code ${raw[2]}`);
+    if (raw[3] !== 0x30)
+      throw new Error(`PTouchStatus: Bad series code ${raw[2]}`);
+    if (raw[5] !== 0x30)
+      throw new Error(`PTouchStatus: Bad country code ${raw[3]}`);
 
     // Determine the printer model
     const model = Models.getModelByDeviceCode(raw[4]);
@@ -287,8 +291,8 @@ class PTouchStatus {
     this.status_type = PTouchStatus.Type.UNKNOWN;
 
     /**
-     * Distance in PX from the print head to the cutter, comes from
-     * the defaultStatus for the printer model
+     * Distance in PX from the print head to the cutter. From
+     * Model.defaultStatus.
      */
     this.cutter_px = 0;
 
@@ -314,7 +318,7 @@ class PTouchStatus {
       this.tape_color_info = undefined;
       this.text_color_info = undefined;
       this.hw_settings_0 = undefined;
-      this.hw_sttings_1 = undefined;
+      this.hw_settings_1 = undefined;
       this.hw_settings_2 = undefined;
       this.hw_settings_3 = undefined;
     */

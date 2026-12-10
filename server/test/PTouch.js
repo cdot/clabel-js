@@ -1,10 +1,10 @@
 /*Copyright (C) 2024 Crawford Currie http://c-dot.co.uk*/
-/* eslint-env node, mocha */
+/* global describe, it */
 import { promises as Fs } from "node:fs";
 import { assert } from "chai";
 import { PTouch } from "../src/PTouch.js";
-import { PTouchStatus } from "../src/PTouchStatus.js";
-import { Models } from "../src/Models.js";
+import { PTouchStatus } from "../../shared/PTouchStatus.js";
+import { Models } from "../../shared/Models.js";
 import { toBinary, fromBinary } from "../src/Readable.js";
 import tmp from 'tmp-promise';
 
@@ -64,7 +64,7 @@ describe("PTouch", () => {
     })
     .then(() => dev.close())
     .catch(e => {
-      assert.equal(e.code, "ENOENT", e);
+      assert(e.code === "ENOENT" || e.code === "EBUSY", e);
       console.log(`*** "status (PT1230)" skipped because device not reachable`);
     });
   });
@@ -120,7 +120,6 @@ describe("PTouch", () => {
         assert.equal(text[i++], "Initialise_clear");
         assert.equal(text[i++], "Compress 0");
         assert.equal(text[i++], "Raster_mode 1");
-        assert.equal(text[i++], "Feed 64");
         assert.equal(text[i++], "Empty_raster");
         assert.equal(text[i++], "Empty_raster");
         assert.equal(text[i++], "Empty_raster");
@@ -186,7 +185,6 @@ describe("PTouch", () => {
         assert.equal(text[i++], "Initialise_clear");
         assert.equal(text[i++], "Compress 0");
         assert.equal(text[i++], "Raster_mode 1");
-        assert.equal(text[i++], "Feed 64");
         assert.equal(text[i++], "Empty_raster");
         assert.equal(text[i++], "Empty_raster");
         assert.equal(text[i++], "Empty_raster");
